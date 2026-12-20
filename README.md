@@ -35,3 +35,10 @@ With Node.js 20+:
 ```bash
 npm test
 ```
+
+## Daily Instagram Reel automation
+
+The static editor is unchanged. A separate scheduled Python/FFmpeg workflow prepares
+one eligible, rights-cleared 9:16 Reel for 20:00 Ulaanbaatar time each day and publishes
+directly with the official Meta API. By default live posting is disabled until the
+account and queue are configured and verified. See [Meta setup and automation guide](automation/SETUP.md).

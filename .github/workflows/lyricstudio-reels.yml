@@ -1,0 +1,74 @@
+name: Lyric Studio — Daily Reel
+on:
+  schedule:
+    # Prepare at 19:30 Ulaanbaatar (UTC+8); Python publishes at 20:00 local.
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Self-test is synthetic; preview never posts; publish-now posts once.'
+        type: choice
+        default: self-test
+        options:
+          - self-test
+          - verify
+          - preview
+          - publish-now
+permissions:
+  contents: write
+concurrency:
+  group: lyricstudio-daily-reel
+  cancel-in-progress: false
+jobs:
+  reel:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.AUTOPUBLISH_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    env:
+      RUN_MODE: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.mode }}
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install free renderer
+        if: env.RUN_MODE != 'verify'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-noto-cjk fonts-noto-core
+          python -m pip install 'Pillow>=10.4,<13'
+      - name: Cache public open-source AI models
+        if: env.RUN_MODE != 'verify' && env.RUN_MODE != 'self-test'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: lyricstudio-public-models-v1
+      - name: Install local AI for real tracks
+        if: env.RUN_MODE != 'verify' && env.RUN_MODE != 'self-test'
+        run: pip install -r automation/requirements.txt
+      - name: Unit and media tests
+        if: env.RUN_MODE != 'verify'
+        run: python -m unittest discover -s automation -p 'test_*.py' -v
+      - name: Render or publish
+        env:
+          AUTOPUBLISH_ENABLED: ${{ vars.AUTOPUBLISH_ENABLED }}
+          LYRICSTUDIO_QUEUE_JSON: ${{ secrets.LYRICSTUDIO_QUEUE_JSON }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_IG_USER_ID: ${{ vars.META_IG_USER_ID }}
+          META_EXPECTED_USERNAME: ${{ vars.META_EXPECTED_USERNAME }}
+          META_API_MODE: ${{ vars.META_API_MODE || 'facebook' }}
+          META_API_VERSION: ${{ vars.META_API_VERSION || 'v23.0' }}
+          GH_STATE_TOKEN: ${{ github.token }}
+        run: python automation/reels.py "$RUN_MODE"
+      - name: Download preview from Actions summary
+        if: env.RUN_MODE == 'self-test' || env.RUN_MODE == 'preview'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lyricstudio-preview
+          path: reel-output/
+          retention-days: 1
+          if-no-files-found: error
