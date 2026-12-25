@@ -12,13 +12,13 @@ void loadMesh(){
 }
 void words(int n,int sceneId){
  int idx=cue[n];if(idx<0)return;
- float vis=powf(alpha[n],.54)*(1-S(29.58,29.94));
+ float vis=powf(alpha[n],.54*entry)*(1-S(29.58,29.94));
  if(vis<=0)return;
  float dist[]={1.15,9.1,3.88,.58,1.05,1.13,4.45,1.48};
  float D=dist[sceneId];if(sceneId==0)D+=8*(1-S(1,2.88))-.996*S(4.18,5.28);
  if(sceneId==1)D-=7*S(8.67,9.62);
  if(sceneId==4)D-=.84*S(19.7,20.8);
- float yaw=.24*sin(1.74*T+.2)+.055, pitch=.185+.045*cos(T*2);
+ float yaw=.24*motion*sin(1.74*pace*T+.2)+.055, pitch=.185+.045*cos(T*2);
  float unit=D/lens;
  float offsets[]={-24,-65,-20,-98,-34,-40,-3,-32};
  float center=584-24-41*S(5.26,6.39)+45*S(9.47,10.59)-78*S(14.89,16.01)+64*S(18.37,19.49)-6*S(20.37,21.49)+37*S(23.11,24.23)-29*S(27.23,28.35)+17*sin(T*2.2);
@@ -43,7 +43,7 @@ void words(int n,int sceneId){
    +X*(unit*(sway+u*cos(yaw)*r))+Y*(unit*(960-center+yy*cos(pitch)*r));
  V A=(X*cos(ang)+F*sin(ang))*(unit*r);
  V B=(Y*cos(pitch)+(F*cos(ang)-X*sin(ang))*sin(pitch))*(unit*r);
- V N=A.cross(B).unit()*(-unit*(g.line==0?24:13));
+ V N=A.cross(B).unit()*(-unit*extrude*(g.line==0?24:13));
  auto screen=[&](V P){
  V q=P-eye;float d=q.dot(F);
  return V{1080+2*lens*q.dot(X)/d,2*(960-y0)-2*lens*q.dot(Y)/d,1/d};};
