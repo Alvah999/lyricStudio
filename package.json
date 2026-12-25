@@ -1,1 +1,1 @@
-{"name":"lyric-studio","version":"1.0.0","private":true,"scripts":{"test":"node --test tests/pages.test.cjs tests/glyphs.test.cjs","start":"python3 -m http.server 8000"}}
+{"name":"lyric-studio","version":"1.0.0","private":true,"scripts":{"test":"node --test tests/pages.test.cjs tests/glyphs.test.cjs tests/engine-fx.test.cjs","start":"python3 -m http.server 8000"}}
