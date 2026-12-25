@@ -1,0 +1,65 @@
+name: Lyric Studio Cloud
+on:
+  pull_request:
+    paths:
+      - 'agents/**'
+      - 'engine/**'
+      - '.github/workflows/lyric-cloud.yml'
+  workflow_dispatch:
+    inputs:
+      source:
+        type: choice
+        description: Project to render
+        options: [demo, studio]
+        default: demo
+      start:
+        type: string
+        description: First second of the 30-second clip
+        default: '0'
+permissions:
+  contents: read
+jobs:
+  director:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg g++ fonts-noto-core fonts-noto-cjk python3-venv
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install Pillow fonttools
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Test both teams
+        run: |
+          npm test
+          python3 -m unittest discover -s agents
+      - name: Render original demo
+        if: inputs.source != 'studio'
+        run: python3 agents/company.py --out agents/runs/render
+      - name: Render studio project on the default branch
+        if: inputs.source == 'studio'
+        env:
+          PROJECT: ${{ github.ref_name == github.event.repository.default_branch && secrets.LYRIC_PROJECT_JSON || '' }}
+          START: ${{ inputs.start }}
+        run: |
+          test -n "$PROJECT" || { echo "Set LYRIC_PROJECT_JSON and run on the default branch."; exit 1; }
+          umask 077
+          printf '%s' "$PROJECT" > "$RUNNER_TEMP/project.json"
+          unset PROJECT
+          python3 agents/company.py --project "$RUNNER_TEMP/project.json" --start "$START" --out agents/runs/render
+      - name: Return verified cut
+        uses: actions/upload-artifact@v4
+        with:
+          name: silent-reel-${{ github.run_id }}
+          path: |
+            agents/runs/render/reel.mp4
+            agents/runs/render/report.json
+          if-no-files-found: error
+          retention-days: 3
