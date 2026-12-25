@@ -19,6 +19,7 @@
 .theme-cinematic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ff9a3c22,transparent 42%),repeating-linear-gradient(90deg,transparent 0 7px,#ffffff08 8px 9px),repeating-linear-gradient(0deg,transparent 0 7px,#ffffff08 8px 9px);pointer-events:none}
 .theme-cinematic i{color:#F7BE78}.theme-cinematic b span:first-child{color:#F7BE78}.theme-cinematic em{color:#83D5FF}
 .device canvas[hidden]{display:none}
+#previewCapture{display:none!important}
 #playPrototype{font-size:11px;padding:3px 8px}
 #playPrototype[hidden]{display:none}
 @media(max-width:800px){.theme-picker{gap:4px;max-width:420px;margin-bottom:7px}.theme-chip{height:34px}.theme-option{font-size:10px}.stage{min-height:510px}}

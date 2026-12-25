@@ -8,9 +8,11 @@ test('cinematic engine exposes mount, render, resize, and dispose', () => {
   assert.equal(cinematic.PROTOTYPE_WINDOW.end, 33.63);
   assert.equal(cinematic.EXPORT_SIZE.width, 1080);
   assert.equal(cinematic.EXPORT_SIZE.height, 1920);
-  for (const name of ['mount', 'render', 'resize', 'dispose', 'getCanvas', 'isMounted', 'ready']) {
+  for (const name of ['mount', 'render', 'resize', 'copyFrame', 'warmup', 'dispose', 'getCanvas', 'isMounted', 'ready']) {
     assert.equal(typeof cinematic[name], 'function');
   }
+  assert.equal(cinematic.PREVIEW_SIZE.width, 540);
+  assert.equal(cinematic.PREVIEW_SIZE.height, 960);
   assert.equal(cinematic.isMounted(), false);
   assert.equal(cinematic.getCanvas(), null);
 });
@@ -27,6 +29,10 @@ test('studio markup keeps the 2D canvas and adds a cinematic WebGL canvas', () =
   assert(app.includes("bg==='cinematic'") || app.includes('bg===\'cinematic\'') || app.includes("cinematicActive"));
   assert(app.includes('LyricCinematic'));
   assert(app.includes('captureStream(30)'));
+  assert(app.includes('copyFrame'));
+  assert(app.includes('encodeCinematicClip'));
+  assert(app.includes('recordedExt'));
+  assert(!app.includes("['video/mp4','mp4']"));
   assert(app.includes('18.63'));
   assert(app.includes('33.63'));
 });

@@ -12,6 +12,7 @@
 (function (root) {
   const PROTOTYPE_WINDOW = Object.freeze({ start: 18.63, end: 33.63 });
   const EXPORT_SIZE = Object.freeze({ width: 1080, height: 1920 });
+  const PREVIEW_SIZE = Object.freeze({ width: 540, height: 960 });
 
   let canvas = null;
   let renderer = null;
@@ -175,6 +176,24 @@
     if (fx && fx.resize) fx.resize(width, height);
   }
 
+  function copyFrame(target) {
+    if (!mounted || !canvas || !target) return false;
+    const dest = target.getContext && target.getContext('2d');
+    if (!dest) return false;
+    if (target.width !== canvas.width) target.width = canvas.width;
+    if (target.height !== canvas.height) target.height = canvas.height;
+    dest.drawImage(canvas, 0, 0, target.width, target.height);
+    return true;
+  }
+
+  function warmup(time, lines) {
+    if (!mounted) return null;
+    const clock = Number.isFinite(Number(time)) ? Number(time) : lastTime;
+    render(clock, lines);
+    render(clock, lines);
+    return render(clock, lines);
+  }
+
   function dispose() {
     if (choreography && choreography.dispose) choreography.dispose();
     if (fx && fx.dispose) fx.dispose();
@@ -202,9 +221,12 @@
   const api = {
     PROTOTYPE_WINDOW: PROTOTYPE_WINDOW,
     EXPORT_SIZE: EXPORT_SIZE,
+    PREVIEW_SIZE: PREVIEW_SIZE,
     mount: mount,
     render: render,
     resize: resize,
+    copyFrame: copyFrame,
+    warmup: warmup,
     dispose: dispose,
     getCanvas: getCanvas,
     isMounted: isMounted,
