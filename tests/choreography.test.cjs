@@ -89,15 +89,43 @@ test('phaseAt follows LRC timestamps through assemble, float, and transform', ()
   const assemble = choreography.phaseAt(18.63, protoLines);
   assert.equal(assemble.phase, 'assemble');
   assert.equal(assemble.index, 0);
+  const assembled = choreography.phaseAt(18.86, protoLines);
+  assert.equal(assembled.phase, 'float');
+  assert.equal(assembled.index, 0);
   const floated = choreography.phaseAt(19.6, protoLines);
   assert.equal(floated.phase, 'float');
   assert.equal(floated.index, 0);
+  const stillHeld = choreography.phaseAt(20.82, protoLines);
+  assert.equal(stillHeld.index, 0);
+  assert.equal(stillHeld.phase, 'float');
   const transform = choreography.phaseAt(20.84, protoLines);
   assert.equal(transform.index, 0);
   assert.equal(transform.phase, 'transform');
   const second = choreography.phaseAt(21.6, protoLines);
   assert.equal(second.index, 1);
   assert.equal(second.phase, 'float');
+});
+
+test('each lyric stays assembled for most of its LRC window', () => {
+  protoLines.forEach((line, index) => {
+    const next = protoLines[index + 1] || null;
+    const span = line.end - line.start;
+    const holdAt = line.start + span * 0.78;
+    const held = choreography.phaseAt(holdAt, protoLines);
+    assert.equal(held.index, index);
+    assert.equal(held.phase, 'float');
+    assert.ok(held.timing.assemble <= Math.min(choreography.DEFAULTS.assemble, span * 0.16) + 1e-9);
+    assert.ok(held.timing.dissolveStart >= line.end - 1e-9);
+    assert.ok(holdAt < held.timing.dissolveStart);
+    const beforeScatter = choreography.phaseAt(line.end - 0.01, protoLines);
+    assert.equal(beforeScatter.index, index);
+    assert.equal(beforeScatter.phase, 'float');
+    if (next) {
+      const scatter = choreography.phaseAt(line.end, protoLines);
+      assert.equal(scatter.index, index);
+      assert.equal(scatter.phase, 'transform');
+    }
+  });
 });
 
 test('mapParticles links outgoing voxels onto the next sentence', () => {
@@ -158,6 +186,12 @@ test('createChoreography builds glyph rests, seeks GSAP time, and reforms the ne
   const floatDist = Math.hypot(floated.x - rest.x * scale, floated.y - rest.y * scale);
   assert.ok(floatDist < 0.2);
   assert.ok(scatterDist > floatDist);
+
+  engine.update(20.82);
+  assert.equal(engine.getState().phase, 'float');
+  const heldLate = firstGroup.userData.voxels[0].current;
+  const heldDist = Math.hypot(heldLate.x - rest.x * scale, heldLate.y - rest.y * scale);
+  assert.ok(heldDist < 0.2);
 
   engine.update(20.84);
   const state = engine.getState();
