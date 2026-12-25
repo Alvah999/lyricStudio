@@ -92,7 +92,7 @@ if __name__=='__main__':
             s=intake(json.loads(os.environ.pop('PROJECT')))
         else:
             demo=json.loads(Path(__file__).with_name('example.json').read_text())['lines']
-            s=intake(dict(brief='A quiet amber evening, then a dreamlike train journey.',lines=[dict(l,start=i*2,end=i*2+2) for i,l in enumerate(demo*5)]))
+            s=intake(dict(brief='A quiet amber evening, then a dreamlike train journey.',lines=[dict(zh=l['zh'].replace('|',''),start=i*2,end=i*2+2) for i,l in enumerate(demo*5)]))
     else:s=json.loads(STATE.read_text())
     if role=='render':
         out=Path('agents/runs/office')
