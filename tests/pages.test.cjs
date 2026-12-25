@@ -35,7 +35,27 @@ test('catalog matching sends title only and rejects the wrong duration',async()=
 test('catalog network errors are handled without false sync',async()=>{await assert.rejects(()=>lib.PagesApi.matchTimedLyrics({title:'Snow',artists:['Artist'],duration:20,lyrics:['你好','再见']}),/catalog is unavailable/)});
 test('Pages markup references local relative assets and retains control IDs',()=>{
  const html=fs.readFileSync('index.html','utf8');
- for(const file of ['style.css','demo.js','sync.js','lrc.js','pages-api.js','app.js'])assert(html.includes('"'+file+'"'));
- for(const id of ['preview','songLink','autoSync','scFrame','scVolume','scFirstLyric','scLrcFile','exportBtn','importTimedCreate','useOriginalTiming'])assert(html.includes('id="'+id+'"'));
+ for(const file of ['style.css','demo.js','sync.js','lrc.js','pages-api.js','engine/glyphs.js','engine/worlds.js','engine/camera.js','engine/postfx.js','engine/choreography.js','engine/cinematic.js','engine/webm.js','app.js'])assert(html.includes('"'+file+'"'));
+ for(const id of ['preview','preview3d','previewCapture','songLink','autoSync','scFrame','scVolume','scFirstLyric','scLrcFile','exportBtn','exportPrototype','playPrototype','importTimedCreate','useOriginalTiming'])assert(html.includes('id="'+id+'"'));
+ assert(html.includes('data-theme="cinematic"'));
+ assert(html.includes('Noto+Sans+SC'));
+ assert(html.includes('family=Noto+Sans'));
  assert(!html.includes('scAuthorizedPanel'));assert(!fs.readFileSync('app.js','utf8').includes("fetch('/api/"));
+});
+test('Pages markup vendors Three.js, postprocessing addons, and GSAP with relative paths',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ assert(html.includes('type="importmap"'));
+ assert(html.includes('"./vendor/three/build/three.module.js"'));
+ assert(html.includes('"./vendor/three/examples/jsm/"'));
+ for(const file of ['vendor/gsap.min.js','vendor/load.js'])assert(html.includes('"'+file+'"'));
+ assert(!/https?:\/\/[^"'>\s]*(cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|esm\.sh|cdn\.skypack\.dev)/i.test(html));
+ assert(!/https?:\/\/[^"'>\s]*(three(\.module)?(\.min)?\.js|gsap(\.min)?\.js)/i.test(html));
+ for(const file of ['vendor/gsap.min.js','vendor/load.js','vendor/three/LICENSE','vendor/three/build/three.module.js','vendor/three/build/three.core.js','vendor/three/examples/jsm/postprocessing/EffectComposer.js','vendor/three/examples/jsm/postprocessing/RenderPass.js','vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js','vendor/three/examples/jsm/postprocessing/BokehPass.js','vendor/three/examples/jsm/postprocessing/OutputPass.js','vendor/three/examples/jsm/postprocessing/AfterimagePass.js','vendor/three/examples/jsm/shaders/CopyShader.js','vendor/three/examples/jsm/shaders/BokehShader.js','vendor/three/examples/jsm/shaders/LuminosityHighPassShader.js'])assert(fs.existsSync(file),file);
+ assert(fs.readFileSync('vendor/three/build/three.module.js','utf8').includes("./three.core.js"));
+ const load=fs.readFileSync('vendor/load.js','utf8');
+ assert(load.includes("from 'three'"));
+ assert(load.includes("three/addons/postprocessing/EffectComposer.js"));
+ assert(load.includes("three/addons/postprocessing/UnrealBloomPass.js"));
+ assert(load.includes("three/addons/postprocessing/BokehPass.js"));
+ assert(!/https?:\/\//.test(load));
 });

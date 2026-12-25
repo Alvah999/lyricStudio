@@ -12,9 +12,12 @@ python3 -m http.server 8000
 
 Open http://localhost:8000. No installation or API key is required.
 
+Three.js, its postprocessing addons, and GSAP are vendored under `vendor/` and loaded with relative paths so the static site does not depend on a CDN.
+
 ## Features
 
-- Six backgrounds, 1080 × 1920 canvas preview and editable lyric timeline.
+- Six 2D backgrounds plus a Cinematic 3D style, 1080 × 1920 canvas preview and editable lyric timeline.
+- Cinematic 3D plays the first sung lyric window (18.63–33.63) and can export that 15-second 1080 × 1920 prototype.
 - The provided 50-line subtitle example and original-length SoundCloud playback reference.
 - Local audio and compatible direct media URLs; official SoundCloud player for preview.
 - LRC/SRT import, exact-recording timed-text matching using LRCLIB, manual timing, saved projects and video export.
