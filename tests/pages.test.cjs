@@ -35,8 +35,11 @@ test('catalog matching sends title only and rejects the wrong duration',async()=
 test('catalog network errors are handled without false sync',async()=>{await assert.rejects(()=>lib.PagesApi.matchTimedLyrics({title:'Snow',artists:['Artist'],duration:20,lyrics:['你好','再见']}),/catalog is unavailable/)});
 test('Pages markup references local relative assets and retains control IDs',()=>{
  const html=fs.readFileSync('index.html','utf8');
- for(const file of ['style.css','demo.js','sync.js','lrc.js','pages-api.js','engine/glyphs.js','engine/worlds.js','engine/camera.js','engine/postfx.js','engine/choreography.js','app.js'])assert(html.includes('"'+file+'"'));
- for(const id of ['preview','songLink','autoSync','scFrame','scVolume','scFirstLyric','scLrcFile','exportBtn','importTimedCreate','useOriginalTiming'])assert(html.includes('id="'+id+'"'));
+ for(const file of ['style.css','demo.js','sync.js','lrc.js','pages-api.js','engine/glyphs.js','engine/worlds.js','engine/camera.js','engine/postfx.js','engine/choreography.js','engine/cinematic.js','app.js'])assert(html.includes('"'+file+'"'));
+ for(const id of ['preview','preview3d','songLink','autoSync','scFrame','scVolume','scFirstLyric','scLrcFile','exportBtn','exportPrototype','playPrototype','importTimedCreate','useOriginalTiming'])assert(html.includes('id="'+id+'"'));
+ assert(html.includes('data-theme="cinematic"'));
+ assert(html.includes('Noto+Sans+SC'));
+ assert(html.includes('family=Noto+Sans'));
  assert(!html.includes('scAuthorizedPanel'));assert(!fs.readFileSync('app.js','utf8').includes("fetch('/api/"));
 });
 test('Pages markup vendors Three.js, postprocessing addons, and GSAP with relative paths',()=>{

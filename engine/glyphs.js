@@ -460,7 +460,9 @@
       document.fonts.load('600 96px "Noto Sans CJK SC"'),
       document.fonts.load('600 96px "WenQuanYi Micro Hei"'),
       document.fonts.load('500 52px "Noto Sans"'),
-      document.fonts.load('500 46px "Noto Sans"')
+      document.fonts.load('500 46px "Noto Sans"'),
+      document.fonts.load('500 46px "Noto Sans"', 'Чи намайг'),
+      document.fonts.load('600 96px "Noto Sans SC"', '你说我自以为是')
     ];
     return Promise.all(loads.map(function (p) { return Promise.resolve(p).catch(function () { return []; }); })).then(function () {
       return document.fonts.ready;
