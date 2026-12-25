@@ -10,10 +10,11 @@
  *   root, lines, timeline, window,
  *   setLines, update, seek, getState, getActiveLine, dispose
  *
- * Timing is driven by each line's LRC start/end. Voxels assemble from scatter
- * at line.start, float while the line is active, then dissolve into particles
- * that reform as the next sentence. Seek with update(time) so play and scrub
- * stay locked to the lyric clock.
+ * Timing is driven by each line's LRC start/end. Voxels assemble quickly from
+ * scatter at line.start, stay fully assembled and readable for most of the
+ * LRC window, then dissolve into particles near line.end that reform as the
+ * next sentence. Seek with update(time) so play and scrub stay locked to the
+ * lyric clock.
  */
 (function (root, factory) {
   const api = factory();
@@ -22,9 +23,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const PROTOTYPE_WINDOW = Object.freeze({ start: 18.63, end: 33.63 });
   const DEFAULTS = Object.freeze({
-    assemble: 0.46,
-    dissolve: 0.4,
-    stagger: 0.2,
+    assemble: 0.22,
+    dissolve: 0.24,
+    stagger: 0.08,
     scatterRadius: 2.15,
     scatterDepth: 1.35,
     floatAmp: 0.038,
@@ -124,11 +125,23 @@
     const opts = options || {};
     const bounds = lineBounds(line, next, opts.window);
     const span = Math.max(0.35, bounds.end - bounds.start);
-    const assemble = Math.min(opts.assemble == null ? DEFAULTS.assemble : Number(opts.assemble), span * 0.4);
-    const dissolve = Math.min(opts.dissolve == null ? DEFAULTS.dissolve : Number(opts.dissolve), span * 0.36);
+    const assemble = Math.min(opts.assemble == null ? DEFAULTS.assemble : Number(opts.assemble), span * 0.16);
+    const dissolve = Math.min(opts.dissolve == null ? DEFAULTS.dissolve : Number(opts.dissolve), Math.max(0.16, span * 0.18));
     const nextStart = next ? lineBounds(next, null, opts.window).start : bounds.end;
-    const dissolveStart = Math.max(bounds.start + assemble, nextStart - dissolve * 0.42);
-    const dissolveEnd = next ? nextStart + dissolve * 0.58 : Math.min(bounds.end + dissolve * 0.2, (opts.window && opts.window.end) || bounds.end + dissolve);
+    const windowEnd = (opts.window && Number(opts.window.end)) || bounds.end + dissolve;
+    // Keep the assembled glyphs readable through the LRC window. Scatter only
+    // at line.end so particles never start while the line should still be read.
+    const handoff = next ? Math.min(bounds.end, nextStart) : bounds.end;
+    const dissolveStart = Math.max(bounds.start + assemble, handoff);
+    let dissolveEnd;
+    if (next && nextStart > bounds.end + 1e-6) {
+      dissolveEnd = Math.min(nextStart, bounds.end + dissolve);
+    } else if (next) {
+      dissolveEnd = nextStart + dissolve;
+    } else {
+      dissolveEnd = Math.min(windowEnd, dissolveStart + dissolve);
+      if (dissolveEnd <= dissolveStart) dissolveEnd = dissolveStart + Math.max(0.12, dissolve);
+    }
     return {
       start: bounds.start,
       end: bounds.end,
