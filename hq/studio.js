@@ -1,4 +1,5 @@
 'use strict';
+const cursorMode=location.hostname==='127.0.0.1'&&document.documentElement.dataset.cursor==='1';
 const repo='Alvah999/lyricStudio',base='https://api.github.com/repos/'+repo+'/actions/',workflow='workflows/studio-office.yml/',web='https://github.com/'+repo+'/actions/runs/';
 let authKey='',clip=[],track=null,current=Number(localStorage.getItem('studio.job'))||0,pollTimer,liveStart=0,matchJob='',remaining=0,prev=-1;
 const say=(id,msg)=>$(id).textContent=msg;
@@ -6,12 +7,37 @@ const panel=live=>{$('briefing').hidden=live;$('activity').hidden=!live;$('creat
 $('create').onclick=()=>panel(false);$('watch').onclick=()=>{panel(true);recent()};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('connect').onclick=()=>$('auth').showModal();
+if(cursorMode){
+ $('connect').classList.add('connected');say('connection','Cursor · GitHub CLI');
+ $('connect').onclick=()=>{panel(true);recent()};
+}
+function failure(status,headers,detail='',method='GET'){
+ const wait=Number(headers.get('retry-after'))||0;
+ const reset=Number(headers.get('x-ratelimit-reset'))||0;
+ const limited=status===429||status===403&&(headers.get('x-ratelimit-remaining')==='0'||wait||/rate limit/i.test(detail));
+ const seconds=Math.max(1,wait||Math.ceil(reset-Date.now()/1000)>0&&Math.ceil(reset-Date.now()/1000)||65);
+ const action=cursorMode?'Run gh auth status and restart the Cursor task.':'Reconnect using a fine-grained token for Alvah999/lyricStudio.';
+ const err=Error(limited?'GitHub rate limit reached. '+(method==='GET'?'Retrying in ':'Try again in ')+seconds+'s.':
+ status===401?'GitHub sign-in expired. '+action:
+ status===403?'GitHub denied '+(method==='GET'?'read':'write')+' access. '+action+' Check Actions read and write permissions.':
+ status===404?'GitHub could not find the Studio workflow or this run. Check repository access.':
+ status===422?'GitHub rejected the project. Check the workflow inputs and project size.':
+ 'GitHub request failed ('+status+').');
+ err.retry=limited?seconds*1000:status>=500?15000:0;
+ return err
+}
 async function api(path,method='GET',body,token=authKey){
  const headers={Accept:'application/vnd.github+json'};
- if(token)headers.Authorization='Bearer '+token;
+ if(cursorMode)headers['X-Studio']='local-v1';
+ else if(token)headers.Authorization='Bearer '+token;
  if(body)headers['Content-Type']='application/json';
- const res=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error',credentials:'omit'});
- if(!res.ok)throw Error(res.status===401?'GitHub connection expired. Reconnect.':res.status===403?'GitHub denied access or rate limited this tab. Check Actions permission.':'GitHub response '+res.status+'. Check the workflow and repository access.');
+ let res;
+ try{res=await fetch((cursorMode?'/office-api/':base)+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error',credentials:'omit'})}
+ catch{throw failure(503,new Headers(),'',method)}
+ if(!res.ok){
+ const data=await res.json().catch(()=>({}));
+ throw failure(res.status,res.headers,data.message,method)
+ }
  return res.status===204||res.status===202?{}:res.json()
 }
 $('login').onclick=async()=>{
@@ -82,7 +108,7 @@ $('briefing').onsubmit=async e=>{
 $('demo').onclick=()=>{const words=['雪停了','河水在发光','我们回家吧'];review(Array.from({length:15},(_,i)=>({zh:words[i%3],start:i*2,end:i*2+2})))};
 $('send').onclick=async()=>{
  if(!$('consent').checked)return;
- if(!authKey){$('review').close();$('auth').showModal();return}
+ if(!authKey&&!cursorMode){$('review').close();$('auth').showModal();return}
  $('send').disabled=true;
  try{
  checkCues(clip);
@@ -90,8 +116,8 @@ $('send').onclick=async()=>{
  const project=JSON.stringify({lines:clip,brief:$('brief').value});
  if(new TextEncoder().encode(project).length>58000)throw Error('Project too large.');
  const response=await api(workflow+'dispatches','POST',{ref:'main',inputs:{job,project}});
- liveStart=+$('start').value;matchJob='Studio / '+job;remaining=30;current=response.workflow_run_id||0;
- prev=-1;clip=[];$('review').close();panel(true);$('result').hidden=true;$('preview').hidden=true;$('steps').replaceChildren();say('headline','Queued');say('progress','Waiting for a runner…');poll()
+ liveStart=+$('start').value;matchJob='Studio / '+job;remaining=30;current=response.workflow_run_id||0;localStorage.setItem('studio.pending',matchJob);localStorage.removeItem('studio.job');$('run').hidden=true;$('cancel').hidden=true;
+ prev=-1;clip=[];$('review').close();panel(true);$('result').hidden=true;$('preview').hidden=true;$('mp4').hidden=true;$('steps').replaceChildren();say('headline','Queued');say('progress','Waiting for a runner…');poll()
  }catch(e){say('sendMsg',e.message)}finally{$('send').disabled=!$('consent').checked}
 };
 const names=['Director','Lyrics','Timing','Story','World','Animation','Editor','Render','Delivery'];
@@ -108,7 +134,27 @@ function show(steps,status){
  inspect(active>=0&&active!==prev?Math.min(6,active):selected);prev=active;
  say('online',status==='completed'?'Run complete':active<0?'Preparing':names[active]+' active')
 }
-let serial=0;
+let serial=0,downloaded='',backoff=0;
+async function retrieve(id,token){
+ const response=await fetch('/office-api/cut/'+id,{headers:{'X-Studio':'local-v1'}});
+ if(!response.ok)throw failure(response.status,response.headers);
+ const blob=await response.blob();
+ if(token!==serial)return;
+ if(downloaded)URL.revokeObjectURL(downloaded);
+ downloaded=URL.createObjectURL(blob);
+ $('mp4').href=downloaded;$('mp4').hidden=false;
+ $('video').src=downloaded;$('preview').hidden=false;$('manual').hidden=true;
+ if(track&&$('mix').selectedIndex===1)syncPreview();
+ else {$('video').onplay=null;$('video').onpause=null;$('video').onseeked=null}
+ say('progress','Verified silent cut · MP4 ready to save')
+}
+function retryRead(err,fn){
+ if(!err.retry)return false;
+ clearTimeout(pollTimer);
+ const delay=Math.min(2147000000,Math.max(err.retry,Math.min(120000,3000*2**Math.min(6,backoff++))));
+ pollTimer=setTimeout(fn,delay);return true
+}
+
 async function poll(){
  const token=++serial;clearTimeout(pollTimer);
  try{
@@ -116,9 +162,9 @@ async function poll(){
  current=data.workflow_runs.find(r=>r.display_title===matchJob)?.id||0;
  if(!current){if(--remaining>0){pollTimer=setTimeout(poll,5000);return}throw Error('Job not listed yet. Check recent runs.')}}
  if(!current)return;
- const id=current;localStorage.setItem('studio.job',id);$('run').href=web+id;$('run').hidden=false;
+ const id=current;localStorage.removeItem('studio.pending');localStorage.setItem('studio.job',id);$('run').href=web+id;$('run').hidden=false;
  const data=await api('runs/'+id+'/jobs');if(token!==serial)return;
- const job=data.jobs.find(j=>j.name==='studio');if(!job){pollTimer=setTimeout(poll,7000);return}
+ backoff=0;const job=data.jobs.find(j=>j.name==='studio');if(!job){pollTimer=setTimeout(poll,cursorMode||authKey?7000:70000);return}
  show(job.steps||[],job.status);
  const end=job.status==='completed',ok=job.conclusion==='success';
  $('cancel').hidden=end||!authKey;
@@ -127,18 +173,20 @@ async function poll(){
  if(ok){
  const d=await api('runs/'+id+'/artifacts');if(token!==serial)return;
  const a=d.artifacts.find(v=>!v.expired&&v.name==='Studio-cut');$('result').hidden=!a;
- if(a){$('result').href=web+id+'/artifacts/'+a.id;$('preview').hidden=!(track&&$('mix').selectedIndex===1)}
+ if(a){$('result').href=web+id+'/artifacts/'+a.id;if(cursorMode){say('progress','Retrieving the MP4 from GitHub…');await retrieve(id,token);return}$('preview').hidden=!(track&&$('mix').selectedIndex===1)}
  else say('progress','No active download. Artifacts expire after one day.')}
- if(!end)pollTimer=setTimeout(poll,authKey?6000:20000)
- }catch(e){say('progress',e.message+' Open Live activity to retry.')}
+ if(!end)pollTimer=setTimeout(poll,authKey||cursorMode?6500:70000)
+ }catch(e){if(token!==serial)return;say('progress',e.message+(retryRead(e,poll)?' Monitoring resumes automatically.':' Open Live activity to retry.'))}
 }
 async function recent(){
  try{const d=await api(workflow+'runs?per_page=6');$('recent').replaceChildren();
  for(const r of d.workflow_runs){
- const b=document.createElement('button');b.textContent=r.display_title+' · '+(r.conclusion||r.status);b.onclick=()=>{current=r.id;prev=-1;$('preview').hidden=$('result').hidden=true;poll()};$('recent').append(b)}
+ const b=document.createElement('button');b.textContent=r.display_title+' · '+(r.conclusion||r.status);b.onclick=()=>{current=r.id;prev=-1;$('mp4').hidden=true;$('preview').hidden=$('result').hidden=true;poll()};$('recent').append(b)}
  if(current)poll()
- }catch(e){say('recent',e.message)}
+ }catch(e){say('recent',e.message);if(!current)retryRead(e,recent)}
 }
 $('cancel').onclick=async()=>{if(current&&confirm('Cancel this cloud production?'))try{await api('runs/'+current+'/cancel','POST');poll()}catch(e){say('progress',e.message)}};
-$('videoFile').onchange=()=>{let v=$('video'),a=$('player'),f=$('videoFile').files[0];if(!f)return;if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);v.onplay=()=>{a.currentTime=liveStart+v.currentTime;a.play()};v.onpause=()=>a.pause();v.onseeked=()=>a.currentTime=liveStart+v.currentTime};
+$('videoFile').onchange=()=>{let v=$('video'),a=$('player'),f=$('videoFile').files[0];if(!f)return;if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);syncPreview()};
+function syncPreview(){const v=$('video'),a=$('player');v.onplay=()=>{a.currentTime=liveStart+v.currentTime;a.play()};v.onpause=()=>a.pause();v.onseeked=()=>a.currentTime=liveStart+v.currentTime};
 if(current){panel(true);recent()}
+else if(localStorage.getItem('studio.pending')){matchJob=localStorage.getItem('studio.pending');remaining=30;panel(true);poll()}

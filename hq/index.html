@@ -31,10 +31,10 @@
 <section id="activity" hidden><h2 id="headline">No active production</h2><p id="progress" role="status">Start a production or open a recent cloud run.</p><div id="steps"></div>
 <a id="result" class="primary" hidden target="_blank" rel="noopener">Download video package ↗</a><a id="run" hidden target="_blank" rel="noopener">Open workflow ↗</a>
 <button id="cancel" hidden>Cancel production</button>
-<div id="preview" hidden><label class="file">Preview downloaded MP4 with song<input type="file" id="videoFile" accept="video/mp4"></label><video controls playsinline id="video"></video></div>
+<a id="mp4" class="primary" hidden download="Lyric-Studio.mp4">Save silent MP4</a><div id="preview" hidden><label id="manual" class="file">Preview downloaded MP4 with song<input type="file" id="videoFile" accept="video/mp4"></label><video controls playsinline id="video"></video></div>
 <h3>Recent cloud runs</h3><div id="recent"></div></section>
 </aside></main>
-<dialog id="auth"><h2>Connect GitHub</h2><p>Use a short-lived fine-grained token scoped only to <b>Alvah999/lyricStudio</b> with Actions read and write. It can also manage other Actions runs in this repository. The token stays in this tab's memory and goes only to GitHub.</p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create token on GitHub ↗</a>
+<dialog id="auth"><h2>Connect GitHub</h2><p>Using Cursor? Open the repo and run <b>Tasks → Run Task → Lyric Studio: Start HQ</b> to reuse your GitHub CLI login.</p><p>Use a short-lived fine-grained token scoped only to <b>Alvah999/lyricStudio</b> with Actions read and write. It can also manage other Actions runs in this repository. The token stays in this tab's memory and goes only to GitHub.</p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create token for hosted mode ↗</a>
 <input type="password" id="token" autocomplete="off" placeholder="Fine-grained token" aria-label="GitHub token"><p id="authMsg" role="status"></p><button id="login" class="primary">Connect</button><button id="disconnect">Disconnect</button><button class="close">Close</button></dialog>
 <dialog id="review"><h2>Review the 30-second cut</h2><p id="briefCopy"></p><div id="words"></div>
 <p><b>Public workflow</b> · The brief, selected lyrics, decisions and silent video may be visible to others on GitHub. Only send material you can share publicly. The audio stays here.</p>

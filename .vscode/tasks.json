@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [{
+    "label": "Lyric Studio: Start HQ",
+    "type": "process",
+    "command": "python3",
+    "windows": {"command": "py", "args": ["-3", "cursor_hq.py"]},
+    "args": ["cursor_hq.py"],
+    "options": {"cwd": "${workspaceFolder}"},
+    "problemMatcher": []
+  }]
+}
