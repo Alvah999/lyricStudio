@@ -34,11 +34,12 @@ def direct(clock,shots,data):
         yield camera,idx,a
 
 
-def cinematic(song,blocks,frames,palette,out):
+def cinematic(song,blocks,frames,palette,out,controls=None):
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
         folder=Path(temp).resolve()
         def put(name,value):
             (folder/name).write_text(value,encoding='utf8')
+        if controls:put('controls',' '.join(map(str,controls)))
         used=sorted({i for _,i,_ in frames if i is not None})
         put('song.json',json.dumps(dict(lines=song['lines'],palette=palette,used=used)))
         put('times',''.join(f'{-1 if idx is None else idx} {a}\n' for _,idx,a in frames))
@@ -57,7 +58,7 @@ def cinematic(song,blocks,frames,palette,out):
         (folder/'cut.mp4').replace(out)
 
 
-def produce(project,out,start,length,mode,lrc=None):
+def produce(project,out,start,length,mode,lrc=None,controls=None):
     check(0<=start<3600 and 0<length<=60 and math.isfinite(length),'Invalid clip')
     check(mode in ('cinema','cafe') and (mode!='cinema' or length==30),'Cinema needs 30 seconds')
     lines=project['lines']
@@ -81,7 +82,7 @@ def produce(project,out,start,length,mode,lrc=None):
         print('Ready',name,flush=True)
     movie=out/'reel.mp4'
     if mode=='cinema':
-        cinematic(song,blocks,frames,data['palette'],movie)
+        cinematic(song,blocks,frames,data['palette'],movie,controls)
     else:
         render(song,clock,blocks,frames,movie)
     streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',movie]))['streams']

@@ -266,12 +266,13 @@ void bloom(){
  for(int x=0;x<w;x++){
  auto &p=pixels[y*w+x];p=color(val(p)+mix(row[x/12],row[x/12+1],(x%12)/12.f));}}
 }
+float brightness=1,pace=1,extrude=1,entry=1,chapter=-1,tint=0,motion=1,transition=.56,grade=1;
 #include "type.inc"
 void draw(int n){
  T=n/30.f;
  float times[]={5.83,10.03,15.45,18.93,20.93,23.67,27.79};
- int i=0;while(i<7&&T>times[i]+.56)i++;
- float blend=i<7?S(times[i]-.56,times[i]+.56):0;
+ int i=0;while(i<7&&T>times[i]+transition)i++;
+ float blend=i<7?S(times[i]-transition,times[i]+transition):0;
  auto shot=[&](int id){
  scene(id);
  for(int y=0;y<h;y++){
@@ -279,7 +280,8 @@ void draw(int n){
  for(int x=0;x<w;x++){
  auto &p=pixels[y*w+x];V c=val(p)*(1-.5*strip);
  if(T>15.45&&T<19.4){float v=S(15.45,18.65)*(1-S(18.8,19.4));c.x*=1-.5*v;c.z+=v*47;}
- p=color(c);}}
+ if(tint==1){c.x*=.83;c.z*=1.19;}if(tint==2){c.x*=1.15;c.z*=.81;}if(tint==3){c.x*=1.13;c.y*=.85;}
+ p=color(c*(brightness*(chapter==id?1.14f:1.f)));}}
  words(n,id);};
  shot(i);
  if(blend>0){
@@ -305,7 +307,7 @@ void draw(int n){
  float t=T>28?T-29.96667:T;
  int s=1+R(j+71)*5;rect(540+480*sin(j+t*.17),940+900*cos(57*j+t*.29),s,s,col(0xffcc78));}
  for(int y=0;y<h;y++){
- float m=(y-960)/960.f,shade=.99-.2*m*m;
+ float m=(y-960)/960.f,shade=.99-.2*grade*m*m;
  float strip=sm(1-abs(y-598)/365.f);
  for(int x=0;x<w;x++){
  auto &p=pixels[y*w+x];float k=(x-540)/540.f;
@@ -315,6 +317,7 @@ void draw(int n){
 }
 int main(int argc,char **argv){
  w=1080;h=1920;pixels.resize(w*h);depth.resize(w*h);
+ ifstream ctrl("controls");if(ctrl)ctrl>>brightness>>pace>>extrude>>entry>>chapter>>tint>>motion>>transition>>grade;
  ifstream ts("times");for(int i=0;i<900;i++)ts>>cue[i]>>alpha[i];
  loadMesh();
  ifstream in("forest");Block m;while(in>>m.center.x>>m.center.y>>m.center.z>>m.size.x>>m.size.y>>m.size.z>>m.rgb.x>>m.rgb.y>>m.rgb.z)forest.push_back(m);
