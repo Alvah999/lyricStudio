@@ -59,5 +59,6 @@ jobs:
             agents/runs/office/reel.mp4
             agents/runs/office/decisions.json
             agents/runs/office/report.json
+            agents/runs/office/project.json
           retention-days: 1
           if-no-files-found: error

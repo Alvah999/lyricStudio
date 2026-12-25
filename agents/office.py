@@ -68,7 +68,9 @@ def step(role,s):
                  shortest=min(l['end']-l['start'] for l in lines))
     decisions[role]=infer(task,context,fields)
     if role=='lyrics':
-        cache={}
+        # Prefer reviewed source pairs when available. Project translations always win.
+        reviewed=json.loads(Path(__file__).with_name('example.json').read_text())['lines']
+        cache={l['zh'].replace('|',''):l for l in reviewed}
         for l in lines:
             if 'mn' not in l:
                 t=l['zh']
