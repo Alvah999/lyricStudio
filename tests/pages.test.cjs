@@ -39,3 +39,20 @@ test('Pages markup references local relative assets and retains control IDs',()=
  for(const id of ['preview','songLink','autoSync','scFrame','scVolume','scFirstLyric','scLrcFile','exportBtn','importTimedCreate','useOriginalTiming'])assert(html.includes('id="'+id+'"'));
  assert(!html.includes('scAuthorizedPanel'));assert(!fs.readFileSync('app.js','utf8').includes("fetch('/api/"));
 });
+test('Pages markup vendors Three.js, postprocessing addons, and GSAP with relative paths',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ assert(html.includes('type="importmap"'));
+ assert(html.includes('"./vendor/three/build/three.module.js"'));
+ assert(html.includes('"./vendor/three/examples/jsm/"'));
+ for(const file of ['vendor/gsap.min.js','vendor/load.js'])assert(html.includes('"'+file+'"'));
+ assert(!/https?:\/\/[^"'>\s]*(cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|esm\.sh|cdn\.skypack\.dev)/i.test(html));
+ assert(!/https?:\/\/[^"'>\s]*(three(\.module)?(\.min)?\.js|gsap(\.min)?\.js)/i.test(html));
+ for(const file of ['vendor/gsap.min.js','vendor/load.js','vendor/three/LICENSE','vendor/three/build/three.module.js','vendor/three/build/three.core.js','vendor/three/examples/jsm/postprocessing/EffectComposer.js','vendor/three/examples/jsm/postprocessing/RenderPass.js','vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js','vendor/three/examples/jsm/postprocessing/BokehPass.js','vendor/three/examples/jsm/postprocessing/OutputPass.js','vendor/three/examples/jsm/postprocessing/AfterimagePass.js','vendor/three/examples/jsm/shaders/CopyShader.js','vendor/three/examples/jsm/shaders/BokehShader.js','vendor/three/examples/jsm/shaders/LuminosityHighPassShader.js'])assert(fs.existsSync(file),file);
+ assert(fs.readFileSync('vendor/three/build/three.module.js','utf8').includes("./three.core.js"));
+ const load=fs.readFileSync('vendor/load.js','utf8');
+ assert(load.includes("from 'three'"));
+ assert(load.includes("three/addons/postprocessing/EffectComposer.js"));
+ assert(load.includes("three/addons/postprocessing/UnrealBloomPass.js"));
+ assert(load.includes("three/addons/postprocessing/BokehPass.js"));
+ assert(!/https?:\/\//.test(load));
+});

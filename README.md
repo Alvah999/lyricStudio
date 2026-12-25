@@ -12,6 +12,8 @@ python3 -m http.server 8000
 
 Open http://localhost:8000. No installation or API key is required.
 
+Three.js, its postprocessing addons, and GSAP are vendored under `vendor/` and loaded with relative paths so the static site does not depend on a CDN.
+
 ## Features
 
 - Six backgrounds, 1080 × 1920 canvas preview and editable lyric timeline.
