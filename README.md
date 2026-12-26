@@ -14,7 +14,8 @@ Open http://localhost:8000. No installation or API key is required.
 
 ## Features
 
-- Six backgrounds, 1080 × 1920 canvas preview and editable lyric timeline.
+- Six 2D backgrounds plus a cinematic 3D voxel style, 1080 × 1920 canvas preview and editable lyric timeline.
+- A 15-second cinematic prototype (18.63–33.63) with extruded Chinese, Pinyin and Mongolian lyrics, camera travel, and 1080 × 1920 WebM export.
 - The provided 50-line subtitle example and original-length SoundCloud playback reference.
 - Local audio and compatible direct media URLs; official SoundCloud player for preview.
 - LRC/SRT import, exact-recording timed-text matching using LRCLIB, manual timing, saved projects and video export.

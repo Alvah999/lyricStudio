@@ -1,0 +1,2 @@
+GSAP 3.12.7
+Copyright (c) GreenSock. Standard "no charge" license: https://gsap.com/standard-license

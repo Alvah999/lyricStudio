@@ -35,7 +35,10 @@ test('catalog matching sends title only and rejects the wrong duration',async()=
 test('catalog network errors are handled without false sync',async()=>{await assert.rejects(()=>lib.PagesApi.matchTimedLyrics({title:'Snow',artists:['Artist'],duration:20,lyrics:['你好','再见']}),/catalog is unavailable/)});
 test('Pages markup references local relative assets and retains control IDs',()=>{
  const html=fs.readFileSync('index.html','utf8');
- for(const file of ['style.css','demo.js','sync.js','lrc.js','pages-api.js','app.js'])assert(html.includes('"'+file+'"'));
- for(const id of ['preview','songLink','autoSync','scFrame','scVolume','scFirstLyric','scLrcFile','exportBtn','importTimedCreate','useOriginalTiming'])assert(html.includes('id="'+id+'"'));
+ for(const file of ['style.css','demo.js','sync.js','lrc.js','pages-api.js','app.js','vendor/gsap.min.js','vendor/webm-muxer.js','engine/cinematic.js','vendor/fonts/fonts.css'])assert(html.includes('"'+file+'"'));
+ for(const id of ['preview','preview3d','songLink','autoSync','scFrame','scVolume','scFirstLyric','scLrcFile','exportBtn','importTimedCreate','useOriginalTiming','playPrototype','exportPrototype'])assert(html.includes('id="'+id+'"'));
+ assert(html.includes('data-theme="cinematic"'));
+ assert(fs.existsSync('engine/glyphs.js')&&fs.existsSync('engine/worlds.js')&&fs.existsSync('engine/camera.js')&&fs.existsSync('engine/choreography.js')&&fs.existsSync('engine/postfx.js'));
+ assert(fs.existsSync('vendor/three/three.module.js')&&fs.existsSync('vendor/gsap.min.js'));
  assert(!html.includes('scAuthorizedPanel'));assert(!fs.readFileSync('app.js','utf8').includes("fetch('/api/"));
 });
